@@ -1,0 +1,19 @@
+[Unit]
+Description=Atlas native vector index
+After=network-online.target
+
+[Service]
+User=atlas
+WorkingDirectory=/opt/atlas/data/qdrant
+ExecStart=/opt/atlas/vendor/qdrant/qdrant --config-path /opt/atlas/deploy/qdrant.yaml
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/atlas/data/qdrant
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

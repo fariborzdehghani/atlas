@@ -1,0 +1,85 @@
+.list,
+.transcript,
+.empty {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+}
+.list li + li,
+.transcript > section + section {
+  border-top: 1px solid var(--line);
+}
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+}
+.row:hover,
+.row:focus-visible {
+  background: var(--pale);
+}
+.row:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+.icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: var(--pale);
+  color: var(--primary);
+}
+.label {
+  display: grid;
+  overflow-wrap: anywhere;
+}
+.label small,
+.meta,
+.row > svg,
+.byline time,
+.empty {
+  color: var(--muted);
+}
+.meta,
+.byline time {
+  font-size: 12px;
+}
+.transcript {
+  max-width: 900px;
+  margin-inline: auto;
+  padding: 0 clamp(12px, 3vw, 32px);
+}
+.transcript > section {
+  padding-block: 20px;
+  min-width: 0;
+}
+.transcript :global(.message) {
+  margin-bottom: 0;
+}
+.byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.empty {
+  padding: 32px 16px;
+  text-align: center;
+}
+@media (max-width: 600px) {
+  .row {
+    gap: 8px;
+    padding: 12px 10px;
+  }
+}

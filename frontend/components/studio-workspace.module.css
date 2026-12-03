@@ -1,0 +1,359 @@
+.workspace {
+  container-type: inline-size;
+  --studio-width: 1160px;
+  --studio-inset: clamp(16px, 2.7cqw, 30px);
+  --studio-accent: var(--primary);
+}
+
+.workspace .topbar,
+.workspace .footer,
+.scroll {
+  background: var(--canvas);
+}
+
+.workspace .topbar::after {
+  background: linear-gradient(to bottom, var(--canvas), transparent);
+}
+
+.topbar h1 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+
+.topbar h1 svg {
+  color: var(--primary);
+}
+
+.layout {
+  max-width: var(--studio-width);
+  margin-inline: auto;
+  padding: clamp(20px, 2.8cqw, 32px) var(--studio-inset) 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(218px, 29%);
+  gap: clamp(14px, 2.2cqw, 24px);
+  align-items: start;
+}
+
+.layout .section {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+}
+
+.sectionHeader {
+  padding: 12px 16px;
+  border-block-end: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sectionHeader > a {
+  min-height: 30px;
+  padding-block: 3px;
+}
+
+.formats {
+  min-width: 0;
+  margin: 0;
+  padding: 12px;
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.format {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 11px;
+  padding: clamp(12px, 1.6cqw, 18px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+
+.format:hover,
+.format:has(input:checked) {
+  border-color: var(--primary);
+}
+
+.format:has(input:checked) {
+  background: var(--pale);
+}
+
+.format:has(input:focus-visible) {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+.format > input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.formatCopy,
+.historyCopy {
+  display: grid;
+  min-width: 0;
+}
+
+.formatCopy strong {
+  color: var(--ink);
+  font-size: 15px;
+}
+
+.formatCopy > span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.formatCopy small {
+  justify-self: start;
+  color: var(--muted);
+  margin-block-start: 7px;
+  font-size: 11px;
+}
+
+.check {
+  width: 18px;
+  height: 18px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: transparent;
+}
+
+.format:has(input:checked) .check {
+  color: var(--surface);
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.workspace .footer {
+  --composer-inline-padding: var(--studio-inset);
+  --composer-max-width: var(--studio-width);
+}
+
+.footer::before {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  bottom: 100%;
+  height: 24px;
+  pointer-events: none;
+  background: linear-gradient(to top, var(--canvas), transparent);
+}
+
+.footer > :global(.error-box) {
+  margin-block: 0 8px;
+}
+
+.attachmentList {
+  margin: 0;
+  max-block-size: min(120px, 20dvh);
+  overflow-y: auto;
+}
+
+.attachmentList :global(.attachment-chip) > button {
+  min-width: 30px;
+  min-height: 30px;
+  align-items: center;
+  justify-content: center;
+}
+
+.footer .revisionActions {
+  justify-content: flex-end;
+}
+
+.cancel {
+  flex-shrink: 0;
+}
+
+.history {
+  min-width: 0;
+  padding: 4px 12px 8px;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.loading,
+.empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.history ul {
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.history li + li {
+  border-block-start: 1px solid var(--line);
+}
+
+.history a {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 8px;
+  border-radius: 8px;
+}
+
+.history a:hover,
+.history a[aria-current] {
+  background: var(--surface-alt);
+}
+
+.history a > svg {
+  color: var(--muted);
+}
+
+.historyCopy strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.historyCopy small {
+  color: var(--muted);
+}
+
+.history > p {
+  margin: 0;
+  padding: 12px 4px;
+}
+
+.output {
+  min-width: 0;
+  padding: clamp(12px, 2cqw, 20px);
+}
+
+.submission {
+  margin-block-end: 18px;
+  border: 1px solid var(--evidence-border);
+  border-inline-start: 3px solid var(--primary);
+  border-radius: 10px;
+  background: var(--evidence-tint);
+}
+
+.submission summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.submission summary::-webkit-details-marker {
+  display: none;
+}
+
+.submissionHeading {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 4px;
+}
+
+.submissionPreview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--evidence-accent);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.submission summary svg {
+  flex-shrink: 0;
+  color: var(--evidence-accent);
+}
+
+.submission[open] .submissionPreview {
+  display: none;
+}
+
+.submission[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.submissionBody {
+  display: grid;
+  gap: 6px;
+  padding: 10px 12px;
+  border-block-start: 1px solid var(--evidence-border);
+  overflow-wrap: anywhere;
+}
+
+.submissionPrompt {
+  white-space: pre-wrap;
+}
+
+.submissionBody ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workspace .output :global(.studio-card) {
+  width: 100%;
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  --studio-accent: var(--primary);
+}
+
+.output :global(.message-actions) {
+  margin-block-start: 8px;
+}
+
+@container (max-width: 700px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@container (max-width: 480px) {
+  .formats {
+    padding: 8px;
+    gap: 8px;
+  }
+
+  .format {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .formatCopy {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
