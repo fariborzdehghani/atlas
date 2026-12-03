@@ -359,7 +359,11 @@ def test_returned_hashes_are_checked_against_the_selected_field():
 
 
 def test_defaults_and_environment_secrets_not_exposed(client, monkeypatch):
+    monkeypatch.setattr(settings, "llm_base_url", "https://provider.example/v1")
+    monkeypatch.setattr(settings, "llm_model", "chat-model")
     monkeypatch.setattr(settings, "llm_api_key", "secret-llm-fixture")
+    monkeypatch.setattr(settings, "embedding_base_url", "https://provider.example/v1")
+    monkeypatch.setattr(settings, "embedding_model", "embedding-model")
     monkeypatch.setattr(settings, "embedding_api_key", "secret-embedding-fixture")
     with DB() as db:
         row = db.get(AppSetting, "runtime")
@@ -372,6 +376,42 @@ def test_defaults_and_environment_secrets_not_exposed(client, monkeypatch):
         assert "secret-" not in json.dumps(public)
         private = config(db, True)
         assert private["providers"][0]["api_key"] == "secret-llm-fixture"
+
+
+def test_first_model_save_with_stale_blank_defaults(admin_client, monkeypatch):
+    for kind in ("llm", "embedding"):
+        monkeypatch.setattr(settings, f"{kind}_base_url", "")
+        monkeypatch.setattr(settings, f"{kind}_model", "")
+    with DB() as db:
+        db.delete(db.get(AppSetting, "runtime"))
+        db.commit()
+    cfg = admin_client.get("/api/admin/settings").json()
+    assert cfg["providers"] == []
+    assert cfg["default_chat_id"] == cfg["embedding_provider_id"] == ""
+
+    embedding = {
+        "id": "embedding-fixture", "name": "Embedding", "kind": "embedding",
+        "base_url": "https://api.avalai.ir/v1", "model": "gemini-embedding-2",
+        "enabled": True, "api_key": "test-key",
+    }
+    cfg["default_chat_id"] = "configured-chat"
+    cfg["embedding_provider_id"] = embedding["id"]
+    cfg["providers"] = [
+        {"id": "configured-chat", "kind": "chat", "base_url": "", "model": ""},
+        {"id": "configured-embedding", "kind": "embedding", "base_url": "", "model": ""},
+        embedding,
+    ]
+    invalid = {**cfg, "providers": [*cfg["providers"][:2], {**embedding, "base_url": ""}]}
+    assert admin_client.put("/api/admin/settings", json=invalid).status_code == 422
+    response = admin_client.put("/api/admin/settings", json=cfg)
+    assert response.status_code == 200
+    saved = response.json()
+    assert saved["default_chat_id"] == ""
+    assert saved["embedding_provider_id"] == embedding["id"]
+    assert [p["id"] for p in saved["providers"]] == [embedding["id"]]
+    assert saved["providers"][0]["base_url"] == embedding["base_url"]
+    assert saved["providers"][0]["has_key"]
+    assert "test-key" not in response.text
 
 
 @pytest.mark.parametrize("kind", ["figure", "table"])

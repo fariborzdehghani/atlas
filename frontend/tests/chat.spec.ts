@@ -20,6 +20,7 @@ test.beforeEach(async ({ page }) => {
           groups: [],
         },
         csrf: "csrf",
+        studio_enabled: true,
       };
     else if (path.endsWith("/models"))
       value = {
@@ -65,11 +66,38 @@ test.beforeEach(async ({ page }) => {
     });
   });
 });
+
+test("knowledge home fits Chrome and keeps Studio unavailable", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 619 });
+  await page.route("**/api/auth/me", (route) => route.fulfill({ json: {
+    user: { id: "reader", name: "کارشناس", role: "user", groups: [] },
+    csrf: "csrf",
+    studio_enabled: false,
+  } }));
+  await page.goto(appPath("/"));
+  await expect(page.getByRole("heading", { name: "از دانش سازمانی بپرسید" })).toBeVisible();
+  await expect(page.getByRole("link", { name: /منابع دانش/ })).toHaveAttribute("href", appPath("/knowledge/"));
+  await expect(page.getByRole("link", { name: "استودیو" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "ساخت خروجی", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("textbox", { name: "پیام شما" })).toBeInViewport({ ratio: 1 });
+  await page.evaluate(() => document.fonts.ready);
+  for (const selector of ["html", ".chat-scroll"]) {
+    await expect.poll(() => page.locator(selector).evaluate(
+      (element) => element.scrollHeight - element.clientHeight,
+    )).toBe(0);
+  }
+  await page.getByRole("button", { name: /گزارش مستند/ }).click();
+  await expect(page.getByRole("textbox", { name: "پیام شما" })).toHaveValue(/گزارش مستند/);
+  await expect(page.getByRole("textbox", { name: "پیام شما" })).toBeFocused();
+  await page.goto(appPath("/studio/"));
+  await expect(page.getByRole("heading", { name: "استودیو موقتاً در دسترس نیست" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "بازگشت به صفحه اصلی" })).toBeVisible();
+});
 test("streamed tokens survive replacement of optimistic message IDs", async ({
   page,
 }) => {
   await page.goto(appPath("/"));
-  await page.getByRole("heading", { name: /خوش آمدید/ }).waitFor();
+  await page.getByRole("heading", { name: "از دانش سازمانی بپرسید" }).waitFor();
   await page.getByRole("textbox", { name: "پیام شما" }).fill("راهنمایی‌ام کن");
   await page.getByRole("button", { name: "ارسال پیام", exact: true }).click();
   await expect(page.locator(".message-assistant .markdown")).toHaveText(
@@ -919,7 +947,7 @@ test("mobile sidebar opens and dismisses without horizontal overflow", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(appPath("/"));
-  await page.getByRole("heading", { name: /خوش آمدید/ }).waitFor();
+  await page.getByRole("heading", { name: "از دانش سازمانی بپرسید" }).waitFor();
   await page.getByRole("button", { name: "باز کردن منو", exact: true }).click();
   await expect(page.locator(".app-shell")).toHaveClass(/mobile-open/);
   await page.locator(".mobile-close").click();
@@ -1560,21 +1588,21 @@ for (const theme of ["light", "dark"]) {
       const logo = symbol.locator("img");
       await expect(logo).toBeVisible();
       const sidebarSymbol = page.locator(".sidebar-top .brand-symbol-custom");
-      await expect(sidebarSymbol).toHaveCSS("background-color", "rgba(255, 255, 255, 0.96)");
+      await expect(sidebarSymbol).toHaveCSS("background-color", "rgba(223, 237, 255, 0.58)");
       await expect(sidebarSymbol).toHaveCSS("opacity", "1");
       await expect(sidebarSymbol).toHaveCSS("border-top-width", "1px");
       await expect(sidebarSymbol).toHaveCSS("border-radius", "12px");
-      await expect(sidebarSymbol).toHaveCSS("box-shadow", "none");
+      await expect(sidebarSymbol).toHaveCSS("backdrop-filter", "blur(12px)");
       await expect(sidebarSymbol.locator("img")).toHaveCSS("filter", "none");
       await expect(sidebarSymbol.locator("img")).toHaveCSS("opacity", "1");
       await expect(symbol).toHaveCSS("background-image", "none");
       await expect(symbol).toHaveCSS("border-top-width", "0px");
       await expect(symbol).toHaveCSS("box-shadow", "none");
-      await expect(page.locator(".welcome h1 > span")).toHaveText(
-        "چطور می توانم به شما کمک کنم.",
+      await expect(page.locator(".welcome h1")).toHaveText(
+        "از دانش سازمانی بپرسید",
       );
-      await expect(page.locator(".welcome-note")).toHaveText(
-        "ارائه پاسخ مستند بر اساس اسناد سازمان",
+      await expect(page.locator(".welcome > p")).toHaveText(
+        "از منابع شرکت پاسخ زنده و گزارش مستند بگیرید.",
       );
       await expect
         .poll(() =>

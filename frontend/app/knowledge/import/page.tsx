@@ -120,7 +120,7 @@ export default function BundleImport() {
           </label>
           <div className="info-box">
             ابتدا پوشه خروجی استخراج را روی سرور قرار دهید و مسیر آن را در
-            تنظیمات مسیریابی و ابزارها مشخص کنید. فایل‌های تکراری دوباره وارد
+            تنظیمات «اتصال مدل‌ها و مسیریابی» مشخص کنید. فایل‌های تکراری دوباره وارد
             نمی‌شوند.
           </div>
           <button className="button primary" disabled={!selected || loading || active || busy}>

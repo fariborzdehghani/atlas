@@ -64,7 +64,7 @@ class JobRunner:
             logging.exception("On-demand bundle import failed")
 
     def request_studio(self):
-        if not settings.on_demand_jobs:
+        if not settings.on_demand_jobs or not settings.studio_enabled:
             return
         self.studio_requested = True
         if self.studio_task is None or self.studio_task.done():

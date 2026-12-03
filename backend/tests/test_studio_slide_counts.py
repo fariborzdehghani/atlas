@@ -19,6 +19,8 @@ from app.studio.slide_language import requested_slide_language
 from tests.test_application import provider_config
 from tests.test_studio import approve_draft, job_event
 
+pytestmark = pytest.mark.usefixtures("studio_enabled")
+
 
 @pytest.mark.parametrize("prompt,count", [
     ("۸ صفحه درباره پمپ بساز", 8), ("8 صفحه بساز", 8), ("٨ صفحه می‌خواهم", 8),

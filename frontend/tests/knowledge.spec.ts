@@ -280,9 +280,18 @@ test("knowledge management shares the fixed settings navigation", async ({
   await page.setViewportSize({ width: 390, height: 550 });
   await page.goto(appPath("/admin/modules/"));
   const nav = page.getByRole("navigation", { name: "تنظیمات سامانه" });
+  const header = page.locator(".settings-header");
   const scroller = page.locator(".settings-layout > .content-scroll");
+  await expect(page).toHaveURL(appPath("/admin/connections/#retrieval-settings"));
+  await expect(nav.getByRole("link", { name: "اتصال مدل‌ها و مسیریابی" })).toHaveClass("active");
+  await expect(nav.getByRole("link", { name: "گفت‌وگوهای کاربران" })).toHaveCount(0);
+  await expect(header.getByText("مدیریت سامانه", { exact: true })).toHaveCount(0);
+  await expect(scroller.getByRole("heading", { name: "مدل‌های متصل" })).toBeVisible();
+  await expect(scroller.getByRole("heading", { name: "تنظیمات سراسری بازیابی و پاسخ" })).toBeVisible();
+  await expect(scroller.getByText("مسیریاب هوشمند", { exact: true })).toHaveCount(0);
   await expect(scroller.locator("form")).toBeVisible();
   const top = (await nav.boundingBox())!.y;
+  expect(top - (await header.boundingBox())!.y).toBeLessThan(16);
   await scroller.evaluate((element) => {
     element.scrollTop = 300;
   });
@@ -290,10 +299,17 @@ test("knowledge management shares the fixed settings navigation", async ({
     await scroller.evaluate((element) => element.scrollTop),
   ).toBeGreaterThan(0);
   expect((await nav.boundingBox())!.y).toBe(top);
+  await scroller.getByLabel("راهنمای پاسخ‌گویی").fill("پاسخ را به منابع مرتبط ارجاع دهید.");
+  const saved = page.waitForRequest((request) =>
+    request.method() === "PUT" && new URL(request.url()).pathname === appPath("/api/admin/settings"),
+  );
+  await scroller.getByRole("button", { name: "ذخیره تنظیمات" }).click();
+  expect((await saved).postDataJSON().modules).toEqual({ router: true, tables: true, figures: true });
   const knowledge = nav.getByRole("link", { name: "پایگاه‌های دانش" });
   await knowledge.click();
   await expect(page).toHaveURL(/\/knowledge\//);
   await expect(knowledge).toHaveClass("active");
+  await expect(page.getByRole("link", { name: "ورود بسته استخراج" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "پایگاه جدید" })).toBeVisible();
 });
 
@@ -539,7 +555,7 @@ test("knowledge forms use application-wide retrieval settings", async ({
   await page
     .getByRole("link", { name: "تنظیمات سراسری بازیابی", exact: true })
     .click();
-  await expect(page).toHaveURL(/\/admin\/modules\//);
+  await expect(page).toHaveURL(appPath("/admin/connections/#retrieval-settings"));
   await page
     .getByRole("spinbutton", { name: "اندازه بخش", exact: true })
     .fill("400");
@@ -647,16 +663,15 @@ test("login form uses a narrower desktop column and mobile fits", async ({
   const logo = page.locator(".login-brand .brand-symbol");
   const brandName = page.locator(".login-brand-name");
   await expect(logo).toBeVisible();
-  await expect(brandName).toHaveText("اطلس");
+  await expect(brandName).toHaveText("دستیار دانش سازمانی اطلس");
   const logoBox = (await logo.boundingBox())!;
   const nameBox = (await brandName.boundingBox())!;
   expect(logoBox.width).toBeGreaterThan(100);
   expect(logoBox.x + logoBox.width / 2).toBeCloseTo(form!.x + form!.width / 2, 0);
   expect(nameBox.x + nameBox.width / 2).toBeCloseTo(form!.x + form!.width / 2, 0);
   expect(nameBox.y).toBeGreaterThanOrEqual(logoBox.y + logoBox.height);
-  await expect(page.getByRole("heading", { name: "ورود به سیستم" })).toHaveCSS(
-    "font-size", "20px",
-  );
+  const formHeading = page.getByRole("heading", { name: "ورود به سیستم" });
+  await expect(formHeading).toHaveCSS("font-size", "20px");
   const photo = page.getByRole("region", { name: "معرفی سامانه" });
   const title = photo.getByRole("heading", { name: "اطلس", exact: true });
   const caption = photo.getByText("دستیار دانش سازمانی", {
@@ -667,25 +682,52 @@ test("login form uses a narrower desktop column and mobile fits", async ({
   expect((await title.boundingBox())!.y).toBeLessThan(
     (await caption.boundingBox())!.y,
   );
-  const categories = photo.getByRole("list", { name: "دسته‌های اسناد" });
-  await expect(categories.getByRole("listitem")).toHaveText([
-    "دستورالعمل‌های سازمانی",
-    "اسناد فنی و تعمیراتی",
-    "دستورالعمل‌های بهره‌برداری",
+  const tags = photo.getByRole("list", { name: "امکانات اطلس" });
+  await expect(tags.getByRole("listitem")).toHaveText([
+    "منابع دانش",
+    "پاسخ زنده",
+    "گزارش مستند",
   ]);
-  const tagColors = await categories.getByRole("listitem").first().evaluate((tag) => [
+  const firstTag = tags.getByRole("listitem").first();
+  await expect(firstTag).toHaveCSS("background-color", /rgba\(/);
+  const tagColors = await firstTag.evaluate((tag) => [
     getComputedStyle(tag).borderTopColor,
     getComputedStyle(tag.querySelector("svg")!).color,
   ]);
   expect(tagColors[0]).toBe(tagColors[1]);
-  expect((await categories.boundingBox())!.y).toBeGreaterThan(
+  expect((await tags.boundingBox())!.y).toBeGreaterThan(
     (await caption.boundingBox())!.y,
   );
   await page.screenshot({ path: "../.work/login-narrow-desktop.png" });
-  for (const width of [700, 390]) {
-    await page.setViewportSize({ width, height: 844 });
-    await expect(caption).toBeVisible();
-    await expect(categories).toBeInViewport();
+  const artwork = photo.locator("img");
+  await expect
+    .poll(() => artwork.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  for (const viewport of [
+    { width: 1440, height: 950 },
+    { width: 594, height: 623 },
+    { width: 700, height: 844 },
+    { width: 390, height: 844 },
+  ]) {
+    await page.setViewportSize(viewport);
+    if (viewport.height > 700) await expect(caption).toBeVisible();
+    await expect(tags).toBeInViewport();
+    const framing = await artwork.evaluate((image: HTMLImageElement) => {
+      const bounds = image.getBoundingClientRect();
+      const frame = image.parentElement!.getBoundingClientRect();
+      return {
+        landscape: image.naturalWidth > image.naturalHeight,
+        sameSize: bounds.width === frame.width && bounds.height === frame.height,
+        fit: getComputedStyle(image).objectFit,
+      };
+    });
+    expect(framing).toEqual({ landscape: true, sameSize: true, fit: "cover" });
+    expect(await brandName.evaluate((name) =>
+      name.getBoundingClientRect().height <= parseFloat(getComputedStyle(name).lineHeight) + 1,
+    )).toBe(true);
+    const nameBottom = (await brandName.boundingBox())!;
+    const headingTop = (await formHeading.boundingBox())!.y;
+    expect(headingTop - nameBottom.y - nameBottom.height).toBeGreaterThanOrEqual(23);
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
     ).toBe(true);

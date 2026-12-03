@@ -151,11 +151,6 @@ export function KnowledgePage() {
           action={
             canEdit && (
               <div className="actions">
-                {app.user?.role === "admin" && (
-                  <Link className="button secondary" href="/knowledge/import/">
-                    ورود بسته استخراج
-                  </Link>
-                )}
                 <Link className="button secondary" href="/knowledge/new/">
                   <Plus size={17} />
                   پایگاه جدید
@@ -596,7 +591,7 @@ export function KnowledgeCreate() {
             {app.user?.role === "admin" && (
               <>
                 {" "}
-                <Link href="/admin/modules/">تنظیمات سراسری بازیابی</Link>
+                <Link href="/admin/connections/#retrieval-settings">تنظیمات سراسری بازیابی</Link>
               </>
             )}
           </p>

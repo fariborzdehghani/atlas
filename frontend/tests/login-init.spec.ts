@@ -75,6 +75,41 @@ test("login waits for application initialization before accepting input", async 
   ).toBeEnabled();
 });
 
+test("laptop login fits without scrolling with SSO and an error visible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 594, height: 623 });
+  await page.route("**/api/auth/me", (route) =>
+    route.fulfill({ status: 401, json: { detail: "unauthorized" } }),
+  );
+  await page.route("**/api/auth/options", (route) =>
+    route.fulfill({ json: { sso_enabled: true } }),
+  );
+  await page.goto(appPath("/login/?error=sso"));
+  await expect(page.getByRole("link", { name: "ورود سازمانی" })).toBeVisible();
+  await expect(
+    page.getByText("ورود سازمانی ناموفق بود. دوباره امتحان کنید."),
+  ).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const viewport of [
+    { width: 594, height: 623 },
+    { width: 1280, height: 600 },
+  ]) {
+    await page.setViewportSize(viewport);
+    for (const selector of ["html", ".login-page", ".login-form-side"]) {
+      await expect
+        .poll(
+          () => page.locator(selector).evaluate(
+            (element) => element.scrollHeight - element.clientHeight,
+          ),
+          { message: `${selector} overflow at ${viewport.width}×${viewport.height}` },
+        )
+        .toBe(0);
+    }
+    await expect(page.locator(".login-help")).toBeInViewport({ ratio: 1 });
+  }
+});
+
 test("login tabs from username to password and highlights the whole field", async ({
   page,
 }) => {

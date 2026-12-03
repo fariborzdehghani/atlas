@@ -13,6 +13,8 @@ from app.providers import ProviderError
 from tests.test_application import create_kb, provider_config, upload
 from tests.test_studio import approve_draft, job_event
 
+pytestmark = pytest.mark.usefixtures("studio_enabled")
+
 
 def test_extraction_retries_when_no_finding_preserves_its_printed_numbers():
     original = "The specified operating temperature is 111,4 °C."

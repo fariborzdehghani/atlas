@@ -58,3 +58,10 @@ def admin_client(client):
     assert r.status_code == 200, r.text
     client.headers["X-CSRF-Token"] = r.json()["csrf"]
     return client
+
+
+@pytest.fixture
+def studio_enabled(monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "studio_enabled", True)

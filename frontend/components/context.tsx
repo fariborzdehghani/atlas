@@ -20,6 +20,7 @@ type Conversation = { id: string; title: string };
 type ActiveReply = { conversationId: string; controller: AbortController };
 type AppState = {
   user: User | null;
+  studioEnabled: boolean;
   loading: boolean;
   refresh: () => Promise<void>;
   conversations: Conversation[];
@@ -45,6 +46,7 @@ export function useApp() {
 }
 export function AppProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null),
+    [studioEnabled, setStudioEnabled] = useState(false),
     [loading, setLoading] = useState(true),
     [conversations, setConversations] = useState<Conversation[]>([]),
     [activeReply, setActiveReply] = useState<ActiveReply | null>(null),
@@ -97,9 +99,11 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const data = await api("/auth/me");
       setCsrf(data.csrf);
       setUser(data.user);
+      setStudioEnabled(data.studio_enabled === true);
       await Promise.all([refreshConversations(), refreshModels()]);
     } catch {
       setUser(null);
+      setStudioEnabled(false);
       setCsrf("");
     } finally {
       setLoading(false);
@@ -151,6 +155,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     <Context.Provider
       value={{
         user,
+        studioEnabled,
         loading,
         refresh,
         conversations,

@@ -6,9 +6,7 @@ import {
   BookOpen,
   LayoutDashboard,
   Users,
-  MessagesSquare,
   PlugZap,
-  Workflow,
   ShieldCheck,
   Palette,
 } from "lucide-react";
@@ -19,9 +17,7 @@ const links = [
   ["/admin/", "نمای کلی", LayoutDashboard],
   ["/knowledge/", "پایگاه‌های دانش", BookOpen],
   ["/admin/users/", "کاربران و گروه‌ها", Users],
-  ["/admin/chats/", "گفت‌وگوهای کاربران", MessagesSquare],
-  ["/admin/connections/", "اتصال مدل‌ها", PlugZap],
-  ["/admin/modules/", "مسیریابی و ابزارها", Workflow],
+  ["/admin/connections/", "اتصال مدل‌ها و مسیریابی", PlugZap],
   ["/admin/sso/", "ورود سازمانی", ShieldCheck],
   ["/admin/branding/", "هویت و ظاهر", Palette],
 ] as const;
@@ -41,34 +37,28 @@ export function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <section className="settings-layout">
       <header className="settings-header">
-        <div className="admin-container">
-          <div className="section-eyebrow">
-            <ShieldCheck size={15} />
-            مدیریت سامانه
-          </div>
-          <div className="settings-controls">
-            <nav className="admin-tabs" aria-label="تنظیمات سامانه">
-              {links.map(([href, name, Icon]) => (
-                <Link
-                  key={href}
-                  href={href}
-                  className={
-                    (
-                      href === "/admin/"
-                        ? path.replace(/\/$/, "") === "/admin"
-                        : path.startsWith(href.replace(/\/$/, ""))
-                    )
-                      ? "active"
-                      : ""
-                  }
-                >
-                  <Icon size={16} />
-                  {name}
-                </Link>
-              ))}
-            </nav>
-            <ThemeToggle />
-          </div>
+        <div className="admin-container settings-controls">
+          <nav className="admin-tabs" aria-label="تنظیمات سامانه">
+            {links.map(([href, name, Icon]) => (
+              <Link
+                key={href}
+                href={href}
+                className={
+                  (
+                    href === "/admin/"
+                      ? path.replace(/\/$/, "") === "/admin"
+                      : path.startsWith(href.replace(/\/$/, ""))
+                  )
+                    ? "active"
+                    : ""
+                }
+              >
+                <Icon size={16} />
+                {name}
+              </Link>
+            ))}
+          </nav>
+          <ThemeToggle />
         </div>
       </header>
       {isKnowledge ? (

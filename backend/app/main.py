@@ -12,6 +12,7 @@ from typing import Literal
 import httpx
 from authlib.integrations.starlette_client import OAuth
 from fastapi import (
+    APIRouter,
     Depends,
     FastAPI,
     File,
@@ -373,7 +374,11 @@ def login(body: Login, request: Request, response: Response, db=Depends(get_db))
 
 @app.get("/api/auth/me")
 def me(request: Request, user=Depends(current_user)):
-    return {"user": user_json(user), "csrf": request.state.session.csrf}
+    return {
+        "user": user_json(user),
+        "csrf": request.state.session.csrf,
+        "studio_enabled": settings.studio_enabled,
+    }
 
 
 @app.post("/api/auth/logout")
@@ -1289,7 +1294,15 @@ def require_studio(db, user, ident, *, lock=False):
     return job
 
 
-@app.get("/api/studio")
+def require_studio_enabled():
+    if not settings.studio_enabled:
+        raise HTTPException(404, "استودیو موقتاً در دسترس نیست.")
+
+
+studio_router = APIRouter(prefix="/api/studio", dependencies=[Depends(require_studio_enabled)])
+
+
+@studio_router.get("")
 def recent_studio(user=Depends(current_user), db=Depends(get_db)):
     question = aliased(Message)
     rows = db.execute(
@@ -1323,7 +1336,7 @@ def studio_submission(db, user, job):
     }
 
 
-@app.get("/api/studio/{ident}")
+@studio_router.get("/{ident}")
 async def studio_status(ident: str, request: Request, include_submission: bool = False,
                         user=Depends(current_user), db=Depends(get_db)):
     job = require_studio(db, user, ident)
@@ -1364,7 +1377,7 @@ def require_studio_draft(db, user, job, version):
     return snapshot
 
 
-@app.post("/api/studio/{ident}/approve")
+@studio_router.post("/{ident}/approve")
 async def approve_studio(ident: str, body: StudioDraftVersion, request: Request,
                          user=Depends(current_user), db=Depends(get_db)):
     job = require_studio(db, user, ident, lock=True)
@@ -1378,7 +1391,7 @@ async def approve_studio(ident: str, body: StudioDraftVersion, request: Request,
     return public_job(db, user, job)
 
 
-@app.post("/api/studio/{ident}/revise")
+@studio_router.post("/{ident}/revise")
 async def revise_studio(ident: str, body: StudioRevision, request: Request,
                         user=Depends(current_user), db=Depends(get_db)):
     job = require_studio(db, user, ident, lock=True)
@@ -1398,7 +1411,7 @@ async def revise_studio(ident: str, body: StudioRevision, request: Request,
     return public_job(db, user, job)
 
 
-@app.get("/api/studio/{ident}/draft/figures/{figure_id}")
+@studio_router.get("/{ident}/draft/figures/{figure_id}")
 def studio_draft_figure(ident: str, figure_id: str, version: str,
                         user=Depends(current_user), db=Depends(get_db)):
     job = require_studio(db, user, ident)
@@ -1413,7 +1426,7 @@ def studio_draft_figure(ident: str, figure_id: str, version: str,
     return Response(figure.data, media_type="image/jpeg", headers={"Cache-Control": "private, no-store"})
 
 
-@app.post("/api/studio/{ident}/retry")
+@studio_router.post("/{ident}/retry")
 async def retry_studio(ident: str, request: Request, restart: bool = False,
                        body: StudioRetry | None = None,
                        user=Depends(current_user), db=Depends(get_db)):
@@ -1446,13 +1459,13 @@ def require_studio_file(db, user, ident, filename):
     return record, file
 
 
-@app.get("/api/studio/{ident}/report-preview")
+@studio_router.get("/{ident}/report-preview")
 def studio_report_preview(ident: str, user=Depends(current_user), db=Depends(get_db)):
     _, file = require_studio_file(db, user, ident, "report.docx")
     return report_preview(file.data)
 
 
-@app.get("/api/studio/{ident}/files/{filename}")
+@studio_router.get("/{ident}/files/{filename}")
 def studio_file(ident: str, filename: str, user=Depends(current_user), db=Depends(get_db)):
     record, file = require_studio_file(db, user, ident, filename)
     disposition = "inline" if record["preview"] and file.mime == "image/png" else "attachment"
@@ -1529,7 +1542,7 @@ def persist_turn(db, user, c, body, provider, active_attachment_ids, *, first, d
     return question.id, answer.id, queued
 
 
-@app.post("/api/studio", status_code=201)
+@studio_router.post("", status_code=201)
 async def create_studio(body: StudioBody, request: Request, user=Depends(current_user), db=Depends(get_db)):
     if not body.message.strip():
         raise HTTPException(422, "موضوع خروجی را بنویسید.")
@@ -1548,6 +1561,9 @@ async def create_studio(body: StudioBody, request: Request, user=Depends(current
     return queued
 
 
+app.include_router(studio_router)
+
+
 @app.post("/api/conversations/{ident}/messages")
 async def chat(
     ident: str,
@@ -1559,6 +1575,8 @@ async def chat(
     clock = asyncio.get_running_loop().time
     started = clock()
     c = require_conversation(db, user, ident)
+    if body.artifact:
+        require_studio_enabled()
     if ident in _active_chats:
         raise HTTPException(409, "یک پاسخ برای این گفت‌وگو در حال تولید است.")
     cfg = config(db, True)
@@ -1596,6 +1614,7 @@ async def chat(
             body.message = rows[index].content
             body.attachments = rows[index].attributes.get("attachments", [])
             if rows[index].attributes.get("artifact"):
+                require_studio_enabled()
                 body.artifact = rows[index].attributes["artifact"]
                 body.knowledge = rows[index].attributes.get("knowledge", body.knowledge)
                 body.kb_ids = rows[index].attributes.get("kb_ids", body.kb_ids)

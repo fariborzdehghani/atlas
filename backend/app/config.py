@@ -59,6 +59,7 @@ class Settings(BaseSettings):
     v5_library_id: str = ""
     # Run finite ingestion tasks inside the API when work is queued.
     on_demand_jobs: bool = True
+    studio_enabled: bool = False
 
     @model_validator(mode="after")
     def validate_public_location(self):

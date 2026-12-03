@@ -18,6 +18,10 @@ from .knowledge import RetrievalSettings
 
 cipher = Fernet(settings.secret_key.encode())
 DEFAULT_AGENT_ENGINE = "custom"
+ENV_PROVIDER_ROLES = {
+    ("configured-chat", "chat"): "default_chat_id",
+    ("configured-embedding", "embedding"): "embedding_provider_id",
+}
 
 DEFAULTS = {
     "modules": {"router": True, "tables": True, "figures": True},
@@ -63,12 +67,15 @@ def config(db, reveal=False):
         data["candidate_k"] = min(200, data["top_k"] * 4)
     # Existing saved profiles win. Preconfigure a new installation only.
     if not row:
-        data.update(providers=[
+        for provider in [
             {"id": "configured-chat", "name": "Configured LLM", "kind": "chat",
              "base_url": settings.llm_base_url, "model": settings.llm_model},
             {"id": "configured-embedding", "name": "Qwen embedding", "kind": "embedding",
              "base_url": settings.embedding_base_url, "model": settings.embedding_model},
-        ], default_chat_id="configured-chat", embedding_provider_id="configured-embedding")
+        ]:
+            if provider["base_url"].strip() and provider["model"].strip():
+                data["providers"].append(provider)
+                data[ENV_PROVIDER_ROLES[provider["id"], provider["kind"]]] = provider["id"]
     for p in data["providers"]:
         if p["kind"] == "chat":
             p.setdefault("agent_engine", legacy_engine)
@@ -141,6 +148,7 @@ def save_config(db, incoming):
     if not isinstance(providers, list) or len(providers) > 30:
         raise HTTPException(422, "فهرست سرویس‌ها معتبر نیست.")
     ids = set()
+    saved_profiles = []
     for p in providers:
         if (
             not p.get("id")
@@ -149,12 +157,24 @@ def save_config(db, incoming):
         ):
             raise HTTPException(422, "شناسه یا نوع سرویس معتبر نیست.")
         ids.add(p["id"])
-        p["base_url"] = validate_url(p["base_url"])
-        if not p.get("model") or len(p["model"]) > 200:
-            raise HTTPException(422, "نام مدل را مشخص کنید.")
         prior = next(
             (q for q in previous.get("providers", []) if q["id"] == p["id"]), {}
         )
+        role = ENV_PROVIDER_ROLES.get((p["id"], p["kind"]))
+        # A form opened before the fix may still submit generated blank profiles.
+        if (
+            role
+            and "enabled" not in p
+            and not p.get("api_key")
+            and (not (p.get("base_url") or "").strip() or not (p.get("model") or "").strip())
+            and not prior
+        ):
+            if data.get(role) == p["id"]:
+                data[role] = ""
+            continue
+        p["base_url"] = validate_url(p["base_url"])
+        if not p.get("model") or len(p["model"]) > 200:
+            raise HTTPException(422, "نام مدل را مشخص کنید.")
         if p["kind"] == "chat":
             default_engine = prior.get("agent_engine", legacy_engine) if prior.get("kind") == "chat" else DEFAULT_AGENT_ENGINE
             p.setdefault("agent_engine", default_engine)
@@ -179,6 +199,8 @@ def save_config(db, incoming):
             if key
             else ("" if p.pop("clear_key", False) else prior.get("encrypted_key", ""))
         )
+        saved_profiles.append(p)
+    data["providers"] = providers = saved_profiles
     chat_ids = {p["id"] for p in providers if p["kind"] == "chat"}
     for p in providers:
         vision_id = p.get("generation", {}).get("vision_provider_id")

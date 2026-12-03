@@ -39,6 +39,14 @@ test("prefixed scripts, styles, font, image and same-origin API", async ({
     .poll(() => background.evaluate((image) => (image as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0);
   expect(requested).toContain(appPath("/login-atlas-background.jpg"));
+  const iconPath = appPath("/atlas-orb.png");
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
+    "href",
+    iconPath,
+  );
+  const icon = await page.request.get(iconPath);
+  expect(icon.ok()).toBeTruthy();
+  expect(icon.headers()["content-type"]).toContain("image/png");
   await expect(page.locator('a[href$="/api/auth/sso/login"]')).toHaveAttribute(
     "href",
     appPath("/api/auth/sso/login"),

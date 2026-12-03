@@ -3,12 +3,12 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
-  BookOpenCheck,
-  ClipboardList,
+  BookOpen,
   Eye,
   EyeOff,
-  FileCog,
+  FileText,
   LockKeyhole,
+  MessageSquareText,
   Network,
   ShieldCheck,
   ShieldUser,
@@ -18,15 +18,19 @@ import { useApp } from "@/components/context";
 import { api, setCsrf, API, publicAsset } from "@/components/api";
 import { Brand, Spinner, ErrorBox } from "@/components/ui";
 
-const documentCategories = [
-  { label: "دستورالعمل‌های سازمانی", icon: ClipboardList },
-  { label: "اسناد فنی و تعمیراتی", icon: FileCog },
-  { label: "دستورالعمل‌های بهره‌برداری", icon: BookOpenCheck },
+const loginArtwork = publicAsset("/login-atlas-background.jpg");
+const features = [
+  { label: "منابع دانش", icon: BookOpen },
+  { label: "پاسخ زنده", icon: MessageSquareText },
+  { label: "گزارش مستند", icon: FileText },
 ];
 
 export default function Login() {
   const app = useApp(),
     router = useRouter();
+  const loginTitle = app.branding.name === "اطلس"
+    ? "دستیار دانش سازمانی اطلس"
+    : app.branding.name;
   const [email, setEmail] = useState(""),
     [password, setPassword] = useState(""),
     [show, setShow] = useState(false),
@@ -70,7 +74,7 @@ export default function Login() {
               <Brand small />
             </span>
             <span className="login-brand-name">
-              {app.branding.name}
+              {loginTitle}
             </span>
           </div>
           <div className="login-form-heading">
@@ -122,34 +126,37 @@ export default function Login() {
                 </button>
               </div>
             </div>
-            <button
-              className="button primary login-submit"
-              disabled={busy || app.loading}
-            >
-              {busy ? (
-                <Spinner />
-              ) : (
+            <div className="login-actions">
+              <button
+                className="button primary login-submit"
+                type="submit"
+                disabled={busy || app.loading}
+              >
+                {busy ? (
+                  <Spinner />
+                ) : (
+                  <>
+                    ورود
+                    <ArrowLeft size={19} />
+                  </>
+                )}
+              </button>
+              {options.sso_enabled && (
                 <>
-                  ورود
-                  <ArrowLeft size={19} />
+                  <div className="or-divider">
+                    <span>یا</span>
+                  </div>
+                  <a
+                    className="button secondary sso-button"
+                    href={API + "/api/auth/sso/login"}
+                  >
+                    <Network size={18} />
+                    {options.sso_name || "ورود سازمانی"}
+                  </a>
                 </>
               )}
-            </button>
+            </div>
           </form>
-          {options.sso_enabled && (
-            <>
-              <div className="or-divider">
-                <span>یا</span>
-              </div>
-              <a
-                className="button secondary sso-button"
-                href={API + "/api/auth/sso/login"}
-              >
-                <Network size={18} />
-                {options.sso_name || "ورود سازمانی"}
-              </a>
-            </>
-          )}
           <div className="login-help">
             <ShieldCheck size={17} />
             <span>رمزتان را فراموش کرده‌اید؟ با مدیر سامانه تماس بگیرید.</span>
@@ -160,15 +167,12 @@ export default function Login() {
         className="login-visual"
         aria-label="معرفی سامانه"
       >
-        <img
-          src={publicAsset("/login-atlas-background.jpg")}
-          alt=""
-        />
+        <img src={loginArtwork} alt="" fetchPriority="high" />
         <div className="visual-copy">
           <h2>اطلس</h2>
           <p>دستیار دانش سازمانی</p>
-          <ul className="login-document-types" aria-label="دسته‌های اسناد">
-            {documentCategories.map(({ label, icon: Icon }) => (
+          <ul className="login-feature-tags" aria-label="امکانات اطلس">
+            {features.map(({ label, icon: Icon }) => (
               <li key={label}>
                 <Icon size={19} aria-hidden="true" />
                 <span>{label}</span>

@@ -6,6 +6,7 @@ import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import {
   ArrowUp,
+  ArrowUpLeft,
   Paperclip,
   Square,
   Globe2,
@@ -17,9 +18,6 @@ import {
   ChevronDown,
   ArrowDown,
   FileText,
-  ChartNoAxesCombined,
-  Compass,
-  ShieldCheck,
   X,
   SlidersHorizontal,
   MoreHorizontal,
@@ -27,6 +25,7 @@ import {
   ExternalLink,
   Trash2,
   ListTree,
+  MessageSquareText,
 } from "lucide-react";
 import * as Dropdown from "@radix-ui/react-dropdown-menu";
 import { api, chatStream, faNumber } from "./api";
@@ -580,7 +579,7 @@ function Chat() {
         knowledge,
         mode: chatMode,
         attachments: attachments.map((a) => a.id),
-        ...(studioKind && !extra.retry_message_id ? { artifact: studioKind } : {}),
+        ...(app.studioEnabled && studioKind && !extra.retry_message_id ? { artifact: studioKind } : {}),
         ...extra,
       };
       if (editing) request.edit_message_id = editing;
@@ -773,30 +772,19 @@ function Chat() {
       setUploading(false);
     }
   }
-  const suggestions = [
-    {
-      icon: BookOpen,
-      title: "پرسش از مستندات",
-      text: "چطور می‌توانم اطلاعات مورد نیازم را در مستندات فنی پیدا کنم؟",
-      desc: "پاسخ دقیق، با ارجاع به منبع",
-    },
-    {
-      icon: ChartNoAxesCombined,
-      title: "جدول‌ها و نمودارها",
-      text: "برای دیدن جدول یا نمودار یک تجهیز چه اطلاعاتی باید بدهم؟",
-      desc: "دسترسی به داده و تصویر اصلی",
-    },
-    {
-      icon: Compass,
-      title: "راهنمای فرایندها",
-      text: "در پیدا کردن دستورالعمل‌های سازمانی راهنمایی‌ام کن.",
-      desc: "دانش کاربردی برای کار روزانه",
-    },
-  ];
+  const isHome = !loading && messages.length === 0;
+
+  function startFromKnowledge(prompt: string) {
+    setKnowledge(true);
+    setInput(prompt);
+    textarea.current?.focus();
+  }
+
   return (
     <div
       ref={chatPage}
-      className={"chat-page" + (researchMessage ? " chat-page-with-research" : "")}
+      className={"chat-page" + (isHome ? " chat-page-home" : "") +
+        (researchMessage ? " chat-page-with-research" : "")}
     >
       <header className="chat-topbar">
         <div className="model-picker">
@@ -865,35 +853,28 @@ function Chat() {
             <div className="welcome-mark">
               <Brand small />
             </div>
-            <h1>
-              {app.user?.name.split(" ")[0]} عزیز، خوش آمدید
-              <span>چطور می توانم به شما کمک کنم.</span>
-            </h1>
-            <p>
-              دنبال دستورالعمل یا مشخصات یک تجهیز می‌گردید؟ همین‌جا بپرسید.
-            </p>
-            <div className="suggestion-grid">
-              {suggestions.map(({ icon: Icon, ...s }) => (
-                <button
-                  key={s.title}
-                  className="suggestion"
-                  onClick={() => {
-                    setInput(s.text);
-                    textarea.current?.focus();
-                  }}
-                >
-                  <Icon size={21} />
-                  <strong>{s.title}</strong>
-                  <small>{s.desc}</small>
-                  <span>
-                    شروع گفت‌وگو <ArrowUp size={13} />
-                  </span>
-                </button>
-              ))}
-            </div>
-            <div className="welcome-note">
-              <ShieldCheck size={14} />
-              ارائه پاسخ مستند بر اساس اسناد سازمان
+            <h1>از دانش سازمانی بپرسید</h1>
+            <p>از منابع شرکت پاسخ زنده و گزارش مستند بگیرید.</p>
+            <div className="welcome-actions">
+              <button type="button" className="welcome-action" onClick={() =>
+                startFromKnowledge("از منابع شرکت به این پرسش پاسخ بده و به منابع اصلی ارجاع بده: ")
+              }>
+                <MessageSquareText size={20} aria-hidden="true" />
+                <span><strong>پاسخ زنده</strong><small>پرسش از منابع شرکت</small></span>
+                <ArrowUpLeft className="welcome-action-arrow" size={14} aria-hidden="true" />
+              </button>
+              <button type="button" className="welcome-action" onClick={() =>
+                startFromKnowledge("از منابع شرکت یک گزارش مستند با خلاصهٔ اجرایی و یافته‌های اصلی تهیه کن. موضوع: ")
+              }>
+                <FileText size={20} aria-hidden="true" />
+                <span><strong>گزارش مستند</strong><small>جمع‌بندی در گفت‌وگو</small></span>
+                <ArrowUpLeft className="welcome-action-arrow" size={14} aria-hidden="true" />
+              </button>
+              <Link href="/knowledge/" className="welcome-action">
+                <BookOpen size={20} aria-hidden="true" />
+                <span><strong>منابع دانش</strong><small>پایگاه‌های در دسترس شما</small></span>
+                <ArrowUpLeft className="welcome-action-arrow" size={14} aria-hidden="true" />
+              </Link>
             </div>
           </div>
         ) : (
@@ -913,12 +894,12 @@ function Chat() {
                     setResearchMessageId(m.id);
                   }
                 }}
-                onStudioRevision={(target) => {
+                onStudioRevision={app.studioEnabled ? (target) => {
                   setRevision(target);
                   setRevisionInput("");
                   setError("");
                   textarea.current?.focus();
-                }}
+                } : undefined}
                 studioRevisionActive={Boolean(revision) || busy}
                 studioModel={app.models.find((option) => option.id === model)}
                 onEdit={(m) => {
@@ -927,7 +908,7 @@ function Chat() {
                   setRevisionInput("");
                   setEditing(m.id);
                   setInput(m.content);
-                  setStudioKind(m.attributes?.artifact || null);
+                  setStudioKind(app.studioEnabled ? m.attributes?.artifact || null : null);
                   if (m.attributes?.artifact) {
                     setKnowledge(m.attributes.knowledge ?? true);
                     setChatMode(m.attributes.mode === "legacy" ? "legacy" : "agent");
@@ -1090,7 +1071,9 @@ function Chat() {
                 disabled={busy}
                 onChange={setChatMode}
               />
-              <StudioPicker value={studioKind} onChange={setStudioKind} disabled={busy} />
+              {app.studioEnabled && (
+                <StudioPicker value={studioKind} onChange={setStudioKind} disabled={busy} />
+              )}
             </div>}
             {busy ? (
               <button

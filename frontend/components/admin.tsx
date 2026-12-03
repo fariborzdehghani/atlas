@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import {
-  LayoutDashboard,
   Users,
   PlugZap,
   Workflow,
@@ -147,23 +146,31 @@ export function AdminOverview() {
     </>
   );
 }
-export function ModulesPage() {
+export function ConnectionsPage() {
   const app = useApp();
   const [cfg, setCfg] = useState<any>(null),
     [saving, setSaving] = useState(false),
+    [testing, setTesting] = useState(""),
     [error, setError] = useState("");
   useEffect(() => {
     api("/admin/settings")
       .then(setCfg)
       .catch((e) => setError(e.message));
   }, []);
-  async function save(next = cfg) {
+  const ready = cfg !== null;
+  useEffect(() => {
+    if (ready && window.location.hash === "#retrieval-settings") {
+      document.getElementById("retrieval-settings")?.scrollIntoView();
+    }
+  }, [ready]);
+
+  async function save() {
     setSaving(true);
     setError("");
     try {
       const data = await api("/admin/settings", {
         method: "PUT",
-        body: JSON.stringify(next),
+        body: JSON.stringify(cfg),
       });
       setCfg(data);
       await app.refreshModels();
@@ -174,80 +181,98 @@ export function ModulesPage() {
       setSaving(false);
     }
   }
-  if (!cfg)
-    return (
-      <>
-        <ErrorBox message={error} />
-        <Skeleton />
-      </>
-    );
-  const modules = [
-    {
-      id: "router",
-      name: "مسیریاب هوشمند",
-      description:
-        "تشخیص دامنه، سایت، تجهیز و ادامه گفت‌وگو؛ جست‌وجو در محدوده مرتبط.",
-      icon: Workflow,
-    },
-    {
-      id: "tables",
-      name: "جدول‌ها و مقادیر دقیق",
-      description: "نمایش جدول اصلی و خواندن مقدار سلول با حفظ واحد و منبع.",
-      icon: LayoutDashboard,
-    },
-    {
-      id: "figures",
-      name: "نمایش شکل‌ها و نمودارها",
-      description:
-        "نمایش تصویر اصلی نمودار یا نقشه، همراه با عنوان و صفحه منبع.",
-      icon: ImagePlus,
-    },
-  ];
+
+  if (!cfg) return error ? <ErrorBox message={error} /> : <Skeleton />;
+  const kinds: Record<string, string> = {
+    chat: "گفت‌وگو",
+    routing: "مسیریابی",
+    embedding: "بردارسازی",
+    reranker: "بازمرتب‌سازی",
+  };
   return (
     <>
       <PageHead
-        title="مسیریابی و ابزارهای دانش"
-        description="هر قابلیت را مستقل فعال یا غیرفعال کنید. تغییرها از درخواست بعدی اعمال می‌شوند."
+        title="اتصال مدل‌ها و مسیریابی"
+        description="مدل‌های سازمان و تنظیمات مسیریابی، بازیابی و پاسخ‌گویی را مدیریت کنید."
+        action={
+          <Link href="/admin/connections/edit/" className="button primary">
+            <Plus size={18} />
+            اتصال جدید
+          </Link>
+        }
       />
+      <section className="model-connections" aria-labelledby="model-connections-heading">
+        <h2 id="model-connections-heading">مدل‌های متصل</h2>
+        {cfg.providers.length ? (
+          <div className="connections-list">
+            {cfg.providers.map((p: any) => (
+              <section className="connection-card" key={p.id}>
+                <div className="connection-icon">
+                  <PlugZap size={23} />
+                </div>
+                <div className="connection-info">
+                  <div>
+                    <h2>{p.name || p.model}</h2>
+                    <span className="tag">{kinds[p.kind]}</span>
+                    {!p.enabled && <span className="tag">غیرفعال</span>}
+                    {cfg.default_chat_id === p.id && (
+                      <span className="tag blue">پیش‌فرض</span>
+                    )}
+                  </div>
+                  <p dir="ltr">{p.model}</p>
+                  <small dir="ltr">{p.base_url}</small>
+                </div>
+                <div className="actions">
+                  <button
+                    className="button secondary compact"
+                    disabled={testing === p.id}
+                    onClick={async () => {
+                      setTesting(p.id);
+                      try {
+                        const data = await api(
+                          "/admin/providers/" + p.id + "/test",
+                          { method: "POST" },
+                        );
+                        app.notify(data.message);
+                      } catch (e: any) {
+                        app.notify(e.message, true);
+                      } finally {
+                        setTesting("");
+                      }
+                    }}
+                  >
+                    {testing === p.id ? <Spinner /> : <RefreshCw size={15} />}
+                    آزمایش اتصال
+                  </button>
+                  <Link
+                    href={"/admin/connections/edit/?id=" + p.id}
+                    className="button secondary compact"
+                  >
+                    ویرایش
+                  </Link>
+                </div>
+              </section>
+            ))}
+          </div>
+        ) : (
+          <Empty
+            title="هنوز مدلی متصل نشده است"
+            description="با افزودن یک سرویس سازگار، گفت‌وگو و قابلیت‌های هوشمند را فعال کنید."
+            action={
+              <Link className="button primary" href="/admin/connections/edit/">
+                افزودن نخستین اتصال
+              </Link>
+            }
+          />
+        )}
+        <div className="info-box">
+          نشانی و مدل را می‌توانید برای هر محیط جدا تنظیم کنید. کلیدها در سرور
+          نگهداری می‌شوند و برای کاربران نمایش داده نمی‌شوند.
+        </div>
+      </section>
       <ErrorBox message={error} />
-      <div className="module-grid">
-        {modules.map((m) => (
-          <section className="module-card" key={m.id}>
-            <div className="module-card-top">
-              <span className="tinted-icon">
-                <m.icon size={23} />
-              </span>
-              <Toggle
-                label={m.name}
-                checked={cfg.modules[m.id]}
-                disabled={saving}
-                onChange={(v) => {
-                  const next = {
-                    ...cfg,
-                    modules: { ...cfg.modules, [m.id]: v },
-                  };
-                  setCfg(next);
-                  save(next);
-                }}
-              />
-            </div>
-            <span
-              className={"status-pill " + (cfg.modules[m.id] ? "success" : "")}
-            >
-              {cfg.modules[m.id] ? "فعال" : "غیرفعال"}
-            </span>
-            <h2>{m.name}</h2>
-            <p>{m.description}</p>
-            <div className="module-version">
-              نسخه نصب‌شده{" "}
-              <b dir="ltr">
-                {cfg.module_versions?.[m.id]?.split(" ")[0] || "1.0.0"}
-              </b>
-            </div>
-          </section>
-        ))}
-      </div>
       <form
+        id="retrieval-settings"
         onSubmit={(e) => {
           e.preventDefault();
           save();
@@ -336,113 +361,6 @@ export function ModulesPage() {
           </button>
         </div>
       </form>
-      <section className="module-update-note">
-        <RefreshCw size={22} />
-        <div>
-          <strong>ماژول‌های مستقل و قابل به‌روزرسانی</strong>
-          <p>
-            مسیریاب، جدول و شکل فایل‌ها و آزمون‌های مستقل دارند. به‌روزرسانی کد
-            از مخزن گیت انجام می‌شود و تنظیمات شما حفظ خواهد شد.
-          </p>
-        </div>
-      </section>
-    </>
-  );
-}
-export function ConnectionsPage() {
-  const [cfg, setCfg] = useState<any>(null),
-    [testing, setTesting] = useState("");
-  const app = useApp();
-  useEffect(() => {
-    api("/admin/settings")
-      .then(setCfg)
-      .catch((e) => app.notify(e.message, true));
-  }, []);
-  const kinds: any = {
-    chat: "گفت‌وگو",
-    routing: "مسیریابی",
-    embedding: "بردارسازی",
-    reranker: "بازمرتب‌سازی",
-  };
-  if (!cfg) return <Skeleton />;
-  return (
-    <>
-      <PageHead
-        title="اتصال مدل‌ها"
-        description="مدل‌های ابری و مدل‌های داخلی سازمان را از یک محل مدیریت کنید."
-        action={
-          <Link href="/admin/connections/edit/" className="button primary">
-            <Plus size={18} />
-            اتصال جدید
-          </Link>
-        }
-      />
-      {cfg.providers.length ? (
-        <div className="connections-list">
-          {cfg.providers.map((p: any) => (
-            <section className="connection-card" key={p.id}>
-              <div className="connection-icon">
-                <PlugZap size={23} />
-              </div>
-              <div className="connection-info">
-                <div>
-                  <h2>{p.name || p.model}</h2>
-                  <span className="tag">{kinds[p.kind]}</span>
-                  {!p.enabled && <span className="tag">غیرفعال</span>}
-                  {cfg.default_chat_id === p.id && (
-                    <span className="tag blue">پیش‌فرض</span>
-                  )}
-                </div>
-                <p dir="ltr">{p.model}</p>
-                <small dir="ltr">{p.base_url}</small>
-              </div>
-              <div className="actions">
-                <button
-                  className="button secondary compact"
-                  disabled={testing === p.id}
-                  onClick={async () => {
-                    setTesting(p.id);
-                    try {
-                      const data = await api(
-                        "/admin/providers/" + p.id + "/test",
-                        { method: "POST" },
-                      );
-                      app.notify(data.message);
-                    } catch (e: any) {
-                      app.notify(e.message, true);
-                    } finally {
-                      setTesting("");
-                    }
-                  }}
-                >
-                  {testing === p.id ? <Spinner /> : <RefreshCw size={15} />}
-                  آزمایش اتصال
-                </button>
-                <Link
-                  href={"/admin/connections/edit/?id=" + p.id}
-                  className="button secondary compact"
-                >
-                  ویرایش
-                </Link>
-              </div>
-            </section>
-          ))}
-        </div>
-      ) : (
-        <Empty
-          title="هنوز مدلی متصل نشده است"
-          description="با افزودن یک سرویس سازگار، گفت‌وگو و قابلیت‌های هوشمند را فعال کنید."
-          action={
-            <Link className="button primary" href="/admin/connections/edit/">
-              افزودن نخستین اتصال
-            </Link>
-          }
-        />
-      )}
-      <div className="info-box">
-        نشانی و مدل را می‌توانید برای هر محیط جدا تنظیم کنید. کلیدها در سرور
-        نگهداری می‌شوند و برای کاربران نمایش داده نمی‌شوند.
-      </div>
     </>
   );
 }

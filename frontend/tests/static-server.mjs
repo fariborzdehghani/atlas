@@ -30,6 +30,7 @@ http
       ".css": "text/css",
       ".woff2": "font/woff2",
       ".jpg": "image/jpeg",
+      ".png": "image/png",
       ".txt": "text/plain",
       ".json": "application/json",
     };

@@ -198,11 +198,13 @@ export function Shell({ children }: { children: ReactNode }) {
             <SquarePen size={18} />
             گفت‌وگوی جدید
           </Link>
-          <Link href="/studio/" className={isStudio ? "active" : undefined}
-            aria-current={isStudio ? "page" : undefined} onClick={() => setMobile(false)}>
-            <Shapes size={18} aria-hidden="true" />
-            استودیو
-          </Link>
+          {app.studioEnabled && (
+            <Link href="/studio/" className={isStudio ? "active" : undefined}
+              aria-current={isStudio ? "page" : undefined} onClick={() => setMobile(false)}>
+              <Shapes size={18} aria-hidden="true" />
+              استودیو
+            </Link>
+          )}
           {app.user.role === "editor" && (
             <Link
               href="/knowledge/"

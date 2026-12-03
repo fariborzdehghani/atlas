@@ -8,9 +8,8 @@ The repository includes systemd and Nginx deployment examples.
 
 ## Modules
 
-The router, table tools and figure viewer have independent switches under
-**مدیریت سامانه → مسیریابی و ابزارها**. Disabling a module takes effect on the
-next request. Document permissions apply independently of those switches.
+The router, table tools and figure viewer retain their independent runtime
+configuration. Document permissions apply to each capability.
 
 The native orchestrator is `backend/app/retrieval.py`. Its
 routing and asset workflow follow Fariborz's **Technical Knowledge RAG
@@ -52,6 +51,10 @@ grants and read-only Qdrant protection continue to apply. No migration, corpus
 rebuild, ingestion worker or external service changes are needed.
 
 ## Studio exports
+
+Studio is disabled by default. To enable it, set `RAG_STUDIO_ENABLED=true` in
+the server's `.env` and restart the API. Reports can be requested directly in
+chat while Studio is disabled.
 
 Choose **ساخت خروجی** under the message box to generate an editable PowerPoint
 or Word report, a vector infographic, or an offline interactive mind map.
@@ -171,7 +174,7 @@ Set `RAG_SECURE_COOKIES=true` and the correct HTTPS public URL in production.
 
 ## Configuration
 
-- **اتصال مدل‌ها**: independent compatible chat/routing/embedding/reranking API
+- **اتصال مدل‌ها و مسیریابی**: independent compatible chat/routing/embedding/reranking API
   connections; endpoint, model and encrypted key. No provider is hardcoded.
 - **هویت و ظاهر**: runtime app name, tagline and verified image logo.
   Normalized logo bytes are shared through the application database; legacy
@@ -274,7 +277,7 @@ per source; individual upload limits also apply. Source errors appear on the
 sync page. Folder trees managed by a sync connection must be disconnected before
 renaming or moving their synced documents.
 
-Application settings under **مدیریت سامانه → مسیریابی و ابزارها** control
+Application settings under **مدیریت سامانه → اتصال مدل‌ها و مسیریابی** control
 word-based chunk size, overlap, minimum tail size, Top K, candidate count,
 source context character budget, hybrid search and optional reranking for every
 knowledge base, including personal attachments. Knowledge-base forms only manage

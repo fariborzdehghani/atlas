@@ -20,6 +20,8 @@ from app.studio.plan import Evidence, Table, make_plan, validate_plan
 from app.studio.render import render
 from tests.test_application import create_kb, provider_config, upload
 
+pytestmark = pytest.mark.usefixtures("studio_enabled")
+
 TITLE = "پایش پمپ گردش آب"
 PASSAGE = "پایش تجهیز در سه نوبت بهره‌برداری انجام شد."
 
@@ -343,6 +345,28 @@ def test_studio_is_opt_in_and_attachment_jobs_follow_conversation_and_owner(admi
     with DB() as db:
         assert db.get(StudioJob, job["id"]) is None
         assert db.get(StudioFile, (job["id"], "infographic.pdf")) is None
+
+
+def test_studio_disabled_blocks_direct_access_and_chat_artifacts(admin_client, monkeypatch):
+    client = admin_client
+    provider_config(client)
+    task = {"message": TITLE, "artifact": "report", "knowledge": False}
+    created = client.post("/api/studio", json=task)
+    assert created.status_code == 201
+    job = created.json()["id"]
+    chat_id = client.get("/api/conversations").json()[0]["id"]
+    chat = f"/api/conversations/{chat_id}"
+    before = client.get(chat).json()["messages"]
+
+    monkeypatch.setattr("app.config.settings.studio_enabled", False)
+
+    assert client.get("/api/auth/me").json()["studio_enabled"] is False
+    assert client.get("/api/studio").status_code == 404
+    assert client.get(f"/api/studio/{job}").status_code == 404
+    assert client.post("/api/studio", json=task).status_code == 404
+    assert client.post(f"{chat}/messages", json=task).status_code == 404
+    assert client.post(f"{chat}/messages", json={"message": "", "retry_message_id": job}).status_code == 404
+    assert client.get(chat).json()["messages"] == before
 
 
 def test_studio_workspace_creates_a_reviewable_output_without_a_prior_chat(admin_client, monkeypatch):

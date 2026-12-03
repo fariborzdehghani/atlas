@@ -14,7 +14,7 @@ import {
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useApp } from "./context";
-import { apiResource } from "./api";
+import { apiResource, publicAsset } from "./api";
 export function Brand({ small = false }: { small?: boolean }) {
   const { branding, brandingReady } = useApp();
   const [failedLogo, setFailedLogo] = useState("");
@@ -41,14 +41,7 @@ export function Brand({ small = false }: { small?: boolean }) {
             onError={() => setFailedLogo(branding.logo_url)}
           />
         ) : !pendingLogo ? (
-          <svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
-            {/* A hexagonal cell with a Z cut through its center. */}
-            <path
-              fillRule="evenodd"
-              clipRule="evenodd"
-              d="M29 4.73Q32 3 35 4.73L55 16.27Q58 18 58 21.46V42.54Q58 46 55 47.73L35 59.27Q32 61 29 59.27L9 47.73Q6 46 6 42.54V21.46Q6 18 9 16.27ZM18 20V27H35L18 37V44H46V37H29L46 27V20Z"
-            />
-          </svg>
+          <img src={publicAsset("/atlas-orb.png")} alt="" />
         ) : null}
       </span>
       {!small && (
