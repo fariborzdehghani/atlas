@@ -1,8 +1,0 @@
-storage:
-  storage_path: /opt/atlas/data/qdrant/storage
-  snapshots_path: /opt/atlas/data/qdrant/snapshots
-service:
-  host: 127.0.0.1
-  http_port: 6345
-  grpc_port: 6346
-telemetry_disabled: true
