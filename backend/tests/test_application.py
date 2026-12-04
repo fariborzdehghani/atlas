@@ -86,6 +86,7 @@ def test_no_anonymous_access_or_cross_origin_login(client):
 
 def test_csrf_and_password_session_revocation(admin_client):
     c = admin_client
+    new_password = "گ" * 300
     assert (
         c.post(
             "/api/knowledge",
@@ -99,12 +100,15 @@ def test_csrf_and_password_session_revocation(admin_client):
             "/api/auth/password",
             json={
                 "current": "An-integration-passphrase-2026",
-                "password": "A-new-integration-passphrase",
+                "password": new_password,
             },
         ).status_code
         == 200
     )
     assert c.get("/api/auth/me").status_code == 401
+    assert c.post("/api/auth/login", json={
+        "username": "admin", "password": new_password,
+    }).status_code == 200
 
 
 def test_last_admin_guard_and_roles(admin_client):

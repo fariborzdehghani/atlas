@@ -120,7 +120,7 @@ async def lifespan(app):
     with DB() as db:
         require_dedicated_database(db.connection())
         if not db.scalar(select(User).limit(1)):
-            if not settings.bootstrap_password.strip():
+            if not settings.bootstrap_password:
                 raise RuntimeError("Set RAG_BOOTSTRAP_PASSWORD before starting with an empty database.")
             username = (settings.bootstrap_username or "admin").lower().strip()
             if not re.fullmatch(USERNAME_PATTERN, username):
@@ -129,7 +129,7 @@ async def lifespan(app):
                 User(
                     username=username,
                     name=settings.bootstrap_name,
-                    password_hash=password_hash(settings.bootstrap_password, minimum=8),
+                    password_hash=password_hash(settings.bootstrap_password),
                     role="admin",
                 )
             )
@@ -229,7 +229,7 @@ Username = Annotated[str, StringConstraints(
 
 class Login(BaseModel):
     username: str = Field(max_length=254)
-    password: str = Field(max_length=256)
+    password: str = Field(min_length=1)
 
 
 @app.get("/api/health")
@@ -386,8 +386,8 @@ def logout(
 
 
 class PasswordChange(BaseModel):
-    current: str = Field(max_length=256)
-    password: str = Field(max_length=256)
+    current: str = Field(min_length=1)
+    password: str = Field(min_length=1)
 
 
 @app.post("/api/auth/password")
@@ -475,7 +475,7 @@ async def sso_callback(request: Request, db=Depends(get_db)):
 class UserCreate(BaseModel):
     username: Username
     name: str = Field(min_length=1, max_length=150)
-    password: str = Field(min_length=12, max_length=256)
+    password: str = Field(min_length=1)
     role: str = "user"
     groups: list[str] = []
 
@@ -485,7 +485,7 @@ class UserUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=150)
     role: str | None = None
     active: bool | None = None
-    password: str | None = Field(default=None, min_length=12, max_length=256)
+    password: str | None = Field(default=None, min_length=1)
     groups: list[str] | None = None
     oidc_issuer: str | None = Field(default=None, max_length=500)
     oidc_subject: str | None = Field(default=None, max_length=500)

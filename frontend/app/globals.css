@@ -3118,21 +3118,27 @@ tbody tr:hover td {
 
 .login-visual-caption {
   position: absolute;
-  inset-inline: clamp(14px, 4vw, 60px) auto;
+  inset-inline: clamp(14px, 4vw, 60px);
   inset-block-end: clamp(14px, 5dvh, 52px);
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  max-width: calc(100% - 28px);
+  display: grid;
+  gap: 9px;
   padding: 11px 15px;
-  border-radius: 9px;
+  border-radius: 16px;
   background: rgb(9 26 36 / 83%);
   color: #fff;
 }
-.login-visual-caption > svg {
-  flex-shrink: 0;
-  margin-top: 2px;
-  color: #b7dfcc;
+.login-visual-icons {
+  display: flex;
+  gap: 6px;
+  color: #d5f1e3;
+}
+.login-visual-icons svg {
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border: 1px solid rgb(181 230 205 / 23%);
+  border-radius: 8px;
+  background: rgb(181 230 205 / 13%);
 }
 .login-visual-caption h2 {
   font-size: 15px;
@@ -3368,14 +3374,19 @@ tbody tr:hover td {
     margin-top: 33px;
   }
   .login-visual-caption {
-    inset-inline: 12px auto;
+    inset-inline: 12px;
     inset-block-end: 10px;
     padding: 7px 10px;
     gap: 7px;
   }
-  .login-visual-caption > svg {
-    width: 17px;
-    height: 17px;
+  .login-visual-icons {
+    gap: 4px;
+  }
+  .login-visual-icons svg {
+    width: 25px;
+    height: 25px;
+    padding: 4px;
+    border-radius: 6px;
   }
   .login-visual-caption h2 {
     font-size: 13px;

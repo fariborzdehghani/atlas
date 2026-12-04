@@ -8,7 +8,8 @@ from app.db import DB, Session, User
 from app.main import app
 
 
-def test_explicit_admin_bootstrap_and_existing_account_preservation(client, monkeypatch):
+@pytest.mark.parametrize("password", ["admin@1234", "x", "پ" * 300], ids=["installer-default", "short", "long"])
+def test_explicit_admin_bootstrap_and_existing_account_preservation(client, monkeypatch, password):
     for key in ("RAG_BOOTSTRAP_USERNAME", "RAG_BOOTSTRAP_PASSWORD"):
         monkeypatch.delenv(key, raising=False)
     defaults = Settings(_env_file=None)
@@ -23,7 +24,6 @@ def test_explicit_admin_bootstrap_and_existing_account_preservation(client, monk
     with pytest.raises(RuntimeError, match="RAG_BOOTSTRAP_PASSWORD"):
         with TestClient(app, base_url="http://testserver"):
             pytest.fail("An empty database started without a bootstrap password")
-    password = "An-atlas-bootstrap-password"
     monkeypatch.setattr(settings, "bootstrap_password", password)
     with TestClient(app, base_url="http://testserver") as fresh:
         result = fresh.post("/api/auth/login", json={"username": "admin", "password": password})

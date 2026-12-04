@@ -20,9 +20,9 @@ _dummy_hash = hasher.hash(secrets.token_urlsafe(24))
 _attempts = defaultdict(deque)
 
 
-def password_hash(value, minimum=12):
-    if len(value) < minimum or len(value) > 256:
-        raise HTTPException(422, "گذرواژه باید بین ۱۲ تا ۲۵۶ نویسه باشد.")
+def password_hash(value):
+    if not value:
+        raise HTTPException(422, "گذرواژه نمی‌تواند خالی باشد.")
     return hasher.hash(value)
 
 

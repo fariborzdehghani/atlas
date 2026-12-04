@@ -70,13 +70,10 @@ export default function Account() {
               required
               dir="ltr"
               type="password"
-              minLength={12}
-              maxLength={256}
               autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
-            <small>حداقل ۱۲ نویسه</small>
           </label>
           <label>
             تکرار گذرواژه جدید

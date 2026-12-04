@@ -256,14 +256,12 @@ export function UserEditor() {
             autoComplete="new-password"
             value={user.password}
             required={!id}
-            minLength={12}
-            maxLength={256}
             onChange={(e) => setUser({ ...user, password: e.target.value })}
           />
           <small>
             {id
               ? "برای حفظ گذرواژه قبلی خالی بگذارید. تغییر گذرواژه نشست‌های کاربر را می‌بندد."
-              : "حداقل ۱۲ نویسه؛ کاربر می‌تواند پس از ورود آن را تغییر دهد."}
+              : "کاربر می‌تواند پس از ورود گذرواژه را تغییر دهد."}
           </small>
         </label>
         <label>

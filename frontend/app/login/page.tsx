@@ -2,10 +2,12 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import {
-  BookOpen,
+  ClipboardList,
   Eye,
   EyeOff,
+  LibraryBig,
   LockKeyhole,
+  MessagesSquare,
   Network,
   ShieldCheck,
   UserRound,
@@ -134,10 +136,14 @@ export default function Login() {
       <div className="login-visual">
         <img src={loginArtwork} alt="" fetchPriority="high" />
         <div className="login-visual-caption">
-          <BookOpen size={23} aria-hidden="true" />
+          <span className="login-visual-icons" aria-hidden="true">
+            <LibraryBig />
+            <MessagesSquare />
+            <ClipboardList />
+          </span>
           <div>
-            <h2>راهنماها و مستندات شرکت</h2>
-            <p>دستورالعمل‌ها و تجربه‌های ثبت‌شدهٔ همکاران را اینجا پیدا کنید.</p>
+            <h2>دستیار هوش مصنوعی سازمان</h2>
+            <p>دسترسی به دانش، تجربیات و گزارشات سازمانی</p>
           </div>
         </div>
       </div>
