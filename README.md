@@ -4,7 +4,7 @@ Persian enterprise knowledge workspace with a ChatGPT-style interface. Next.js
 exports the frontend as static assets; **all backend behavior is Python**:
 FastAPI, SQLAlchemy, PostgreSQL, native session authentication, OIDC SSO,
 document ingestion, streaming chat, scoped retrieval and exact source assets.
-Run development commands from the `source/` directory. Windows deployment packages are built and kept locally in the sibling `deploy/` directory.
+Run development commands from the repository root, which contains `backend/` and `frontend/`. In the local Atlas workspace, this repository is the `source/` directory. Windows deployment packages are kept separately in the sibling `deploy/` directory.
 
 ## Modules
 

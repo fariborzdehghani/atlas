@@ -6,7 +6,7 @@ Other applications can keep the rest of the domain, including `/api` and `/_next
 
 ## Canonical configuration and builds
 
-Keep settings in the ignored `source/.env`:
+Keep settings in the ignored `.env` at the repository root:
 
 ```ini
 RAG_PUBLIC_URL=https://example.com/apps/knowledge
