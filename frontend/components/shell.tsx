@@ -216,10 +216,6 @@ export function Shell({ children }: { children: ReactNode }) {
             </Link>
           )}
         </nav>
-        <div className="history-heading">
-          گفت‌وگوهای شما{" "}
-          <span>{app.conversations.length.toLocaleString("fa-IR")}</span>
-        </div>
         <div
           className="sidebar-search"
           role="search"

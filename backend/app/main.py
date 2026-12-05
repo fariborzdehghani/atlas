@@ -51,6 +51,7 @@ from .auth import (
     user_json,
 )
 from .agent import AGENT_RESPONSE_TIMEOUT_SECONDS, answer_messages, incomplete_visual_reply
+from . import erp_agent
 from .native_agent import research as native_agent_research
 from .branding_assets import LOGO_KEY, save_shared_logo, share_existing_logo, shared_logo, valid_filename
 from .research_trace import finish_history, number_final_sources, previous_source_context, public_message_attributes, public_source
@@ -1618,6 +1619,7 @@ async def chat(
     if rows:
         cfg.update(previous_source_context(rows))
     cfg = chat_retrieval_config(cfg)
+    erp_chat = settings.erp_sql_enabled and not active_attachment_ids
     _active_chats.add(ident)
 
     async def generate(embedding_usage):
@@ -1649,19 +1651,21 @@ async def chat(
                 return
             with DB() as work:
                 response_deadline = started + AGENT_RESPONSE_TIMEOUT_SECONDS
-                attached = [require_document(work, user, i) for i in active_attachment_ids]
-                attachment_sources = attachment_passages(work, attached)
-                previous_assets = next(
-                    (m.attributes.get("assets", []) for m in reversed(rows) if m.role == "assistant"),
-                    [],
-                )
-                async with asyncio.timeout_at(response_deadline), aclosing(native_agent_research(
-                    work, user, cfg, provider, conversation,
-                    knowledge=True, kb_ids=body.kb_ids, context_id=ident,
-                    attached=attached,
-                    attachment_sources=attachment_sources,
-                    previous_assets=previous_assets,
-                )) as investigation:
+                if erp_chat:
+                    research = erp_agent.research(provider, conversation, reference=answer_id)
+                else:
+                    attached = [require_document(work, user, i) for i in active_attachment_ids]
+                    previous_assets = next(
+                        (m.attributes.get("assets", []) for m in reversed(rows) if m.role == "assistant"),
+                        [],
+                    )
+                    research = native_agent_research(
+                        work, user, cfg, provider, conversation,
+                        knowledge=True, kb_ids=body.kb_ids, context_id=ident,
+                        attached=attached, attachment_sources=attachment_passages(work, attached),
+                        previous_assets=previous_assets,
+                    )
+                async with asyncio.timeout_at(response_deadline), aclosing(research) as investigation:
                     async for kind, data in investigation:
                         if kind == "activity":
                             record_activity(data)
@@ -1694,16 +1698,20 @@ async def chat(
                 })
                 for asset in result["assets"]:
                     yield event("asset", asset)
-                reply = result["reply"] if uses_native_reply else incomplete_visual_reply(result, body.message)
+                reply = result.get("reply")
+                if not uses_native_reply and not erp_chat:
+                    reply = incomplete_visual_reply(result, body.message)
                 partial_diagram = result.get("operating_phase_evidence") or result.get("measurement_threshold_evidence")
-                limited = partial_diagram or result.get("procedure_check") or "incomplete evidence" in result["limitations"]
+                limited = (bool(result["limitations"]) if erp_chat else
+                           partial_diagram or result.get("procedure_check") or "incomplete evidence" in result["limitations"])
                 answer_state = "limited" if limited and not result.get("complete") else "complete"
                 if not uses_native_reply:
                     detail = "پاسخ بر اساس شواهد بررسی‌شده نوشته می‌شود."
-                    detail += (f" ورودی‌های بردارسازی در این نوبت: پرس‌وجو {embedding_usage['query_inputs']}، "
-                               f"متن سند {embedding_usage['document_inputs']}.")
-                    if embedding_usage["blocked_document_inputs"]:
-                        detail += f" ورودی‌های سند مسدودشده: {embedding_usage['blocked_document_inputs']}."
+                    if not erp_chat:
+                        detail += (f" ورودی‌های بردارسازی در این نوبت: پرس‌وجو {embedding_usage['query_inputs']}، "
+                                   f"متن سند {embedding_usage['document_inputs']}.")
+                        if embedding_usage["blocked_document_inputs"]:
+                            detail += f" ورودی‌های سند مسدودشده: {embedding_usage['blocked_document_inputs']}."
                     writing = dict(id="answer", kind="answer", title="آماده‌سازی پاسخ",
                                    detail=detail,
                                    state="running", started_at=now().isoformat())
@@ -1722,7 +1730,8 @@ async def chat(
                                  else NO_COMPANY_EVIDENCE)
                         answer_state = "limited"
                 if reply is None:
-                    messages = answer_messages(cfg, conversation, result)
+                    messages = (erp_agent.answer_messages(cfg, conversation, result) if erp_chat
+                                else answer_messages(cfg, conversation, result))
                     if "incomplete evidence" in result["limitations"]:
                         messages[0]["content"] += (
                             "\nNative evidence review did not establish the whole request. "

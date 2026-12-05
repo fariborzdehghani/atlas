@@ -50,6 +50,40 @@ switches, user library restrictions, site/equipment/train identities, source/pag
 grants and read-only Qdrant protection continue to apply. No migration, corpus
 rebuild, ingestion worker or external service changes are needed.
 
+## SQL Server ERP pilot
+
+ERP mode lets the configured chat model discover SQL Server tables and views, inspect columns and
+declared relationships, and generate T-SQL from the user's question. Atlas validates and runs a bounded
+`SELECT` and streams an answer based on the returned rows. Standard aggregates, joins, subqueries,
+and CTEs are available. The pilot has no fixed question templates or semantic catalog.
+
+1. Use a staging database and create a dedicated SQL Server login mapped to a user in that database.
+   Grant `SELECT` on the tables or views the pilot should see. Atlas discovers those objects through
+   SQL Server's catalog. All signed-in users on this Atlas instance share that database access.
+2. Install [Microsoft ODBC Driver 18 for SQL Server](https://learn.microsoft.com/en-us/sql/connect/odbc/download-odbc-driver-for-sql-server)
+   on the Atlas host and install the updated `backend/requirements.lock` into the Atlas runtime.
+   Configure a chat provider that supports Chat Completions function calling.
+3. Set the following in Atlas's `.env` (or `config/atlas.env` for the installed Windows service),
+   then restart Atlas. Use the DNS name on the SQL Server TLS certificate. The optional
+   `RAG_ERP_SQL_TRUST_SERVER_CERTIFICATE=true` setting skips certificate verification for an isolated
+   local test.
+
+   ```dotenv
+   RAG_ERP_SQL_ENABLED=true
+   RAG_ERP_SQL_SERVER=tcp:sql-server.example.internal,1433
+   RAG_ERP_SQL_DATABASE=ERP_Staging
+   RAG_ERP_SQL_USERNAME=atlas_erp_reader
+   RAG_ERP_SQL_PASSWORD='replace-with-the-staging-login-password'
+   ```
+
+4. Open a new Atlas chat and ask about a record in the staging database. Plain text chats use ERP
+   mode while the setting is enabled. Chats with active document attachments use the document agent.
+   Disabling the setting restores the standard document chat. No Atlas schema migration is required.
+
+The configured model provider receives the question and relevant schema and result data. Atlas uses
+the SQL credentials only on the server. Validated SQL is written to the API log for pilot debugging
+and can contain values supplied in the question. Chat history stores the answer and operation status.
+
 ## Studio exports
 
 Studio is disabled by default. To enable it, set `RAG_STUDIO_ENABLED=true` in

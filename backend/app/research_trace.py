@@ -8,7 +8,12 @@ from datetime import datetime, timezone
 
 REVIEW_TITLE = "بررسی کافی بودن شواهد"
 RESULT_TITLE = "جمع بندی جستجو"
-STEP_TITLES = {"review": REVIEW_TITLE, "result": RESULT_TITLE}
+STEP_TITLES = {
+    "review": REVIEW_TITLE, "result": RESULT_TITLE,
+    "erp_schema": "شناسایی اطلاعات مرتبط در سامانه جامع",
+    "erp_query": "بررسی اطلاعات در سامانه جامع",
+}
+COMPREHENSIVE_SYSTEM_LIMITATION = "بخشی از اطلاعات در سامانه جامع قابل تأیید نبود."
 
 
 async def stream_research(run):
@@ -143,12 +148,20 @@ def public_message_attributes(attributes):
         result.pop(key, None)
     if "sources" in result:
         result["sources"] = [public_source(source) for source in result["sources"]]
+    if result.get("routing_mode") == "erp" and result.get("research_limitations"):
+        result["research_limitations"] = [COMPREHENSIVE_SYSTEM_LIMITATION]
     if "research" in result:
         result["research"] = []
         for step in attributes["research"]:
             public_step = dict(step)
             if step.get("kind") in STEP_TITLES:
                 public_step["title"] = STEP_TITLES[step["kind"]]
+            if step.get("kind") == "erp_schema" and step.get("detail") == "ساختار قابل مشاهده بررسی شد.":
+                public_step["detail"] = "مسیر بررسی اطلاعات مشخص شد."
+            if step.get("kind") in {"erp_schema", "erp_query"} and step.get("detail") == "این خواندن کامل نشد.":
+                public_step["detail"] = "این مرحله از بررسی کامل نشد."
+            if step.get("kind") == "erp_query" and str(step.get("detail", "")).endswith(" ردیف خوانده شد."):
+                public_step["detail"] = "اطلاعات مرتبط بررسی شد."
             if "sources" in step:
                 public_step["sources"] = [public_source(source) for source in step["sources"]]
             result["research"].append(public_step)

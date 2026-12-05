@@ -160,7 +160,7 @@ test("Persian replies display numeric dates in year-month-day order", async ({ p
         id: "dates",
         role: "assistant",
         content: "جلسه 218 مورخ **03/12**/1404 برگزار شد [1]. تاریخ‌های قبلی ۱۴۰۲/08/01 و 17/٠٨/1400 هستند.\n\n"
-          + "1. تاریخ ثبت 1404-12-05 است.\n2. پرونده TK-4501 با کد `03/12/1404` ثبت شد.",
+          + "1. تاریخ ثبت 1404-12-05 ساعت **09**:42:05 است.\n2. پرونده TK-4501 با کد `03/12/1404` ثبت شد.",
         attributes: { sources: [{ number: 1, title: "صورتجلسه" }] },
       }, {
         id: "english-date",
@@ -174,6 +174,7 @@ test("Persian replies display numeric dates in year-month-day order", async ({ p
   const answer = page.locator(".message-assistant .markdown").first();
   const dates = answer.locator("bdi.answer-date[dir=ltr]");
   await expect(dates).toHaveText(["۱۴۰۴/۱۲/۰۳", "۱۴۰۲/۰۸/۰۱", "۱۴۰۰/۰۸/۱۷", "۱۴۰۴-۱۲-۰۵"]);
+  await expect(answer.locator("bdi.answer-time[dir=ltr]")).toHaveText("۰۹:۴۲:۰۵");
   await expect(answer).toContainText("جلسه ۲۱۸");
   await expect(answer).toContainText("TK-4501");
   await expect(answer.locator("code")).toHaveText("03/12/1404");

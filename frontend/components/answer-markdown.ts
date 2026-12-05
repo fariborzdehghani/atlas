@@ -30,6 +30,7 @@ const numberStart = String.raw`(?<![\p{L}\p{N}_.,٫٬/−-])`;
 const datePart = String.raw`(?:${digit}{4}|${digit}{1,2})`;
 const numericToken = new RegExp(
   String.raw`(?<date>${numberStart}${datePart}(?<separator>[/\-])${digit}{1,2}\k<separator>${datePart}(?![\p{L}\p{N}_/−-]))|`
+  + String.raw`(?<time>${numberStart}${digit}{1,2}:${digit}{2}(?::${digit}{2})?(?![\p{L}\p{N}_:]))|`
   + String.raw`(?<measurement>${numberStart}(?<quantity>${number})[\t \u00A0\u2009\u202F]*${unit}(?:[/·]${unit})*(?![\p{L}\p{N}_/^]))|`
   + String.raw`(?<value>${numberStart}${number}(?![\p{L}\p{N}_/−-]|[.,٫٬]${digit}))`,
   "gu",
@@ -92,19 +93,20 @@ function formatInlineNumbers(parts: InlineText[], localize: boolean): ElementCon
   const children: ElementContent[] = [];
   let offset = 0;
   for (const match of text.matchAll(numericToken)) {
-    const { date, separator, measurement, quantity, value } = match.groups!;
+    const { date, separator, time, measurement, quantity, value } = match.groups!;
     const end = match.index + match[0].length;
     const dateOrder = date && localize ? dateSegments(date, separator) : null;
     children.push(...sliceInlineText(parts, offset, match.index));
-    if (dateOrder || measurement) {
+    if (dateOrder || measurement || (time && localize)) {
       const quantityEnd = match.index + (quantity?.length ?? 0);
       children.push({
         type: "element",
         tagName: "bdi",
-        properties: { dir: "ltr", className: [dateOrder ? "answer-date" : "measurement"] },
+        properties: { dir: "ltr", className: [dateOrder ? "answer-date" : time ? "answer-time" : "measurement"] },
         children: dateOrder
           ? dateOrder.flatMap(([start, finish]) =>
               sliceInlineText(parts, match.index + start, match.index + finish, true))
+          : time ? sliceInlineText(parts, match.index, end, true)
           : [...sliceInlineText(parts, match.index, quantityEnd, localize),
              ...sliceInlineText(parts, quantityEnd, end)],
       });

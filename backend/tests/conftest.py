@@ -19,6 +19,7 @@ os.environ["RAG_QDRANT_URL"] = ""
 os.environ["RAG_QDRANT_READ_ONLY"] = "true"
 # Individual tests explicitly enable automatic processing when exercising it.
 os.environ["RAG_ON_DEMAND_JOBS"] = "false"
+os.environ["RAG_ERP_SQL_ENABLED"] = "false"
 os.environ.pop("RAG_SECRET_KEY", None)
 os.environ["RAG_BOOTSTRAP_USERNAME"] = "admin"
 os.environ["RAG_BOOTSTRAP_PASSWORD"] = "An-integration-passphrase-2026"

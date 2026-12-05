@@ -499,20 +499,6 @@ legend {
 .main-nav a.new-chat:hover {
   background: var(--action-hover);
 }
-.history-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 13px;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 550;
-  letter-spacing: 0.1px;
-  margin-bottom: 10px;
-}
-.history-heading span {
-  font-size: 10px;
-}
 .conversation-list {
   flex: 1;
   min-height: 0;
@@ -1440,7 +1426,7 @@ legend {
   direction: ltr;
   unicode-bidi: isolate;
 }
-.markdown :is(.measurement, .answer-date) {
+.markdown :is(.measurement, .answer-date, .answer-time) {
   white-space: nowrap;
 }
 .markdown ol[lang="fa"] {

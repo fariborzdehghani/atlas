@@ -60,6 +60,22 @@ class Settings(BaseSettings):
     # Run finite ingestion tasks inside the API when work is queued.
     on_demand_jobs: bool = True
     studio_enabled: bool = False
+    erp_sql_enabled: bool = False
+    erp_sql_server: str = ""
+    erp_sql_database: str = ""
+    erp_sql_username: str = ""
+    erp_sql_password: SecretStr = SecretStr("")
+    erp_sql_trust_server_certificate: bool = False
+
+    @model_validator(mode="after")
+    def validate_erp_connection(self):
+        if self.erp_sql_enabled and not all((
+            self.erp_sql_server.strip(), self.erp_sql_database.strip(),
+            self.erp_sql_username.strip(), self.erp_sql_password.get_secret_value(),
+        )):
+            raise ValueError("ERP SQL requires RAG_ERP_SQL_SERVER, RAG_ERP_SQL_DATABASE, "
+                             "RAG_ERP_SQL_USERNAME and RAG_ERP_SQL_PASSWORD")
+        return self
 
     @model_validator(mode="after")
     def validate_public_location(self):
