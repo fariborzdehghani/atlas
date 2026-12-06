@@ -204,6 +204,23 @@ test("Persian replies display numeric dates in year-month-day order", async ({ p
   }
 });
 
+test("comprehensive system dates render in the solar calendar in prose and tables", async ({ page }) => {
+  await page.route("**/api/conversations/c1", (route) => route.fulfill({
+    json: { id: "c1", messages: [{
+      id: "legacy-date", role: "assistant", attributes: { routing_mode: "erp" },
+      content: "مهلت این درخواست ۲۰۲۶-۱۲-۰۵ بود. ثبت قبلی ۱۴۰۵/۰۹/۱۴ ۲۲:۰۸ انجام شد.\n\n"
+        + "| مرحله | زمان |\n| --- | --- |\n| تحویل | **۲۰۲۶-۱۲-۰۵ ۲۲:۱۵:۴۵ UTC** |",
+    }] },
+  }));
+  await page.goto(appPath("/?c=c1"));
+  const answer = page.locator(".message-assistant .markdown");
+  await expect(answer.locator("bdi.answer-date[dir=ltr]")).toHaveText([
+    "۱۴۰۵/۰۹/۱۴", "۱۴۰۵/۰۹/۱۴", "۱۴۰۵/۰۹/۱۵، ۰۱:۴۵:۴۵",
+  ]);
+  await expect(answer.locator("bdi.answer-time[dir=ltr]")).toHaveText("۲۲:۰۸");
+  await expect(answer.locator("td").last()).toHaveText("۱۴۰۵/۰۹/۱۵، ۰۱:۴۵:۴۵");
+});
+
 for (const width of [1440, 390]) {
   test(`chat scrollbar reaches the bottom and keeps replies above a growing composer at ${width}px`, async ({
     page,

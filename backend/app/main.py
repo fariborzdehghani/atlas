@@ -1730,7 +1730,7 @@ async def chat(
                                  else NO_COMPANY_EVIDENCE)
                         answer_state = "limited"
                 if reply is None:
-                    messages = (erp_agent.answer_messages(cfg, conversation, result) if erp_chat
+                    messages = (erp_agent.answer_messages(conversation, result) if erp_chat
                                 else answer_messages(cfg, conversation, result))
                     if "incomplete evidence" in result["limitations"]:
                         messages[0]["content"] += (

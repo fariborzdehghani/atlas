@@ -224,7 +224,9 @@ export function MessageView({
         <div className="markdown" dir="auto">
           <Markdown
             remarkPlugins={[remarkGfm]}
-            rehypePlugins={[localizeAnswerNumbers]}
+            rehypePlugins={[[localizeAnswerNumbers, {
+              useSolarCalendar: (message.attributes?.routing_mode ?? message.attributes?.mode) === "erp",
+            }]]}
             components={{
               a: ({ href, children }) => {
                 const figure = href?.startsWith("#figure-")
